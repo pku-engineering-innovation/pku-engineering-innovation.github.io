@@ -341,5 +341,68 @@
     "caption": "校级活动工作人员合影",
     "width": 962,
     "height": 641
+  },
+  {
+    "event": 9,
+    "file": "media/e09-01.webp",
+    "caption": "Shawn 结合机器人操作画面讲解模型如何执行任务",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "event": 9,
+    "file": "media/e09-02.webp",
+    "caption": "自变量机器人主题报告在新奥工学大楼举行",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "event": 9,
+    "file": "media/e09-03.webp",
+    "caption": "现场投影展示 Wall-OSS 1.0 在多种操作任务中的表现",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "event": 9,
+    "file": "media/e09-04.webp",
+    "caption": "现场对谈，主持人与 Shawn 交流同学们关心的问题",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "event": 9,
+    "file": "media/e09-05.webp",
+    "caption": "分享会结束后，嘉宾与现场师生合影",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "event": 10,
+    "file": "media/e10-01.webp",
+    "caption": "参赛同学在中关村软件园采集数据、调试机器人",
+    "width": 1600,
+    "height": 711
+  },
+  {
+    "event": 10,
+    "file": "media/e10-02.webp",
+    "caption": "赛事支持保障单位与工作团队合影",
+    "width": 1600,
+    "height": 900
+  },
+  {
+    "event": 10,
+    "file": "media/e10-03.webp",
+    "caption": "12 月 13 日，参赛师生在闭幕式现场交流",
+    "width": 1600,
+    "height": 1066
+  },
+  {
+    "event": 10,
+    "file": "media/e10-04.webp",
+    "caption": "ENGI-X 2026 具身智能黑客松挑战赛闭幕式合影",
+    "width": 1600,
+    "height": 899
   }
 ]

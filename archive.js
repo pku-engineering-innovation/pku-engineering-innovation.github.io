@@ -12,6 +12,9 @@
     8: { name: '科技点亮生活', kind: '青少年科普', date: '2026年5月16日', place: '北京大学', role: '协会参与科技科普与实物展示', story: '在第四届校园科技科普暨劳动月成果展示活动中，协会把机械臂和3D打印实践带到青少年与家长面前。从观察零件到理解机械臂如何运动，展台上的装置成了来访者提问和交流的起点。', credit: '协会现场照片与北大新闻网同场活动报道', url: 'https://news.pku.edu.cn/info/7921/2755321.htm' }
   };
 
+  const recaps = window.clubRecaps || [];
+  for (const recap of recaps) events[recap.id] = recap;
+
   function startArchive() {
     const photos = Array.isArray(window.sitePhotos) ? window.sitePhotos : [];
     const byEvent = id => photos.filter(photo => Number(photo.event) === Number(id));
@@ -47,7 +50,11 @@
     let viewSet = [], current = 0, lastEventTrigger = null, lastPhotoTrigger = null;
     function syncScroll() { document.documentElement.classList.toggle('ar-open', eventDialog.open || viewer.open); }
     function restoreFocus(el) { if (el?.isConnected) el.focus({preventScroll:true}); }
-    eventDialog.addEventListener('close', () => { syncScroll(); restoreFocus(lastEventTrigger); });
+    eventDialog.addEventListener('close', () => {
+      if (recaps.some(ev => location.hash === '#' + ev.slug)) history.replaceState(null, '', '#events');
+      syncScroll();
+      restoreFocus(lastEventTrigger);
+    });
     viewer.addEventListener('close', () => { syncScroll(); restoreFocus(lastPhotoTrigger); });
     function meta(label, value) {
       const pair = create('div', 'ar-meta-pair');
@@ -66,26 +73,58 @@
       const article = create('article', 'ar-article');
       const title = create('h2', 'ar-title', ev.name);
       title.id = 'ar-event-name';
+      if (ev.sections && ev.name.includes('｜')) {
+        const [theme, headline] = ev.name.split('｜');
+        const parts = headline.split(' 具身智能');
+        title.replaceChildren(create('span','ar-theme',theme), parts[0]);
+        if (parts[1]) title.append(' ',create('span','ar-heading-part','具身智能' + parts[1]));
+      }
       const facts = create('dl', 'ar-meta');
       facts.append(meta('活动日期',ev.date));
       if (ev.place) facts.append(meta('地点',ev.place));
-      facts.append(meta('活动组织',ev.role));
+      facts.append(meta(ev.roleLabel || '活动组织',ev.role));
       const galleryHead = create('div','ar-gallery-head');
       galleryHead.append(create('h3','','现场影像'),create('span','ar-count',`${String(pictures.length).padStart(2,'0')} 张`));
       const grid = create('div','ar-grid');
-      for (const photo of pictures) {
+      function picture(photo) {
         const figure = create('figure', 'ar-figure');
         const b = action('',`放大照片：${photo.caption}`,'ar-thumbnail');
         b.dataset.photoOpen = photo.file;
         const img = create('img');
         img.src = photo.file; img.alt = photo.caption; img.width = photo.width; img.height = photo.height; img.loading = 'lazy';
-        b.append(img); figure.append(b, create('figcaption','',photo.caption)); grid.append(figure);
+        b.append(img); figure.append(b, create('figcaption','',photo.caption)); return figure;
       }
       const credit = create('p','ar-credit',`影像来源　${ev.credit}`);
-      if (ev.url) {
-        const source = create('a','','查看活动报道 ↗'); source.href = ev.url; source.target = '_blank'; source.rel = 'noopener noreferrer';credit.append(source);
+      for (const [label, url] of ev.links || []) {
+        const link = create('a','',label);
+        link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        credit.append(link);
       }
-      article.append(title, facts, create('p','ar-story',ev.story), galleryHead, grid, credit);
+      if (ev.url) {
+        const source = create('a','',ev.sourceLabel || '查看活动报道 ↗'); source.href = ev.url; source.target = '_blank'; source.rel = 'noopener noreferrer';credit.append(source);
+      }
+      article.append(title, facts, create('p','ar-story',ev.story));
+      if (ev.sections) {
+        article.classList.add('ar-report');
+        for (const block of ev.sections) {
+          if (block.heading) article.append(create('h3', 'ar-subtitle', block.heading));
+          if (block.text) article.append(create('p', 'ar-body', block.text));
+          if (block.tips || block.results) {
+            const panel = create('section', 'ar-notes');
+            panel.append(create('h4','',block.tips ? '赛前讲座摘记 · 真机调试' : '获奖名单'));
+            const pairs = create('dl');
+            for (const [label, value] of block.tips || block.results) pairs.append(meta(label,value));
+            panel.append(pairs);
+            article.append(panel);
+          }
+          if (block.photo && pictures[block.photo-1]) article.append(picture(pictures[block.photo-1]));
+        }
+        if (ev.slug && location.hash !== '#' + ev.slug) history.replaceState(null, '', '#' + ev.slug);
+      } else {
+        for (const photo of pictures) grid.append(picture(photo));
+        article.append(galleryHead, grid);
+      }
+      article.append(credit);
       eventDialog.replaceChildren(toolbar,article);
       eventDialog.showModal();syncScroll();eventDialog.scrollTop = 0;close.focus({preventScroll:true});
     }
@@ -122,13 +161,24 @@
       const dx = e.changedTouches[0].clientX-touchStart[0], dy = e.changedTouches[0].clientY-touchStart[1];touchStart = null;
       if(Math.abs(dx)>65 && Math.abs(dx)>2*Math.abs(dy)) showPhoto(current + (dx<0?1:-1));
     },{passive:true});
+    function openLinkedEvent() {
+      const match = recaps.find(ev => location.hash === '#' + ev.slug);
+      if (!match || eventDialog.open) return;
+      const trigger = document.querySelector('#cards [data-event-open="' + match.id + '"]');
+      trigger?.scrollIntoView({block: 'center'});
+      openEvent(match.id, trigger);
+    }
+    window.addEventListener('hashchange', openLinkedEvent);
+    openLinkedEvent();
     document.addEventListener('click', e => {
       if(e.defaultPrevented || e.button!==0 || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const trigger = e.target.closest('[data-photo-open],[data-event-open]');if (!trigger) return;
       if (trigger.hasAttribute('data-photo-open')) {
         const file = trigger.dataset.photoOpen.replace(/^\.\//,'');
         const photo = photos.find(p=>p.file===file); if(!photo) return;
-        e.preventDefault();lastPhotoTrigger = trigger;viewSet = eventDialog.contains(trigger) ? byEvent(photo.event) : photos;
+        e.preventDefault();lastPhotoTrigger = trigger;viewSet = eventDialog.contains(trigger)
+          ? [...eventDialog.querySelectorAll('[data-photo-open]')].map(b => photos.find(p => p.file === b.dataset.photoOpen))
+          : photos;
         showPhoto(viewSet.indexOf(photo));viewer.showModal();syncScroll();dismiss.focus({preventScroll:true});
       } else {
         const id=Number(trigger.dataset.eventOpen);if(!events[id]) return;
